@@ -13,7 +13,8 @@ interface Props {
 export function DatePicker({ value, onChange }: Props) {
   const { core, lang, t } = useApp();
   const today = core.today();
-  const solar = lang === 'fa';
+  const [calendar, setCalendar] = useState(lang);
+  const solar = calendar === 'fa';
   const start = value ?? today;
   const [view, setView] = useState(() => (solar ? { y: toSolar(start).y, m: toSolar(start).m } : { y: parseISO(start).y, m: parseISO(start).m }));
 
@@ -43,18 +44,28 @@ export function DatePicker({ value, onChange }: Props) {
           {t.noDate}
         </button>
       </div>
+      <div className="seg" style={{ marginTop: 10 }}>
+        {(['fa','en'] as const).map(mode => (
+          <button type="button" key={mode} aria-pressed={calendar === mode} onClick={() => {
+            const anchor = start >= first && start < addDays(first, length) ? start : addDays(first, 14);
+            const { y, m } = mode === 'fa' ? toSolar(anchor) : parseISO(anchor);
+            setCalendar(mode);
+            setView({ y, m });
+          }}>{mode === 'fa' ? 'هجری خورشیدی' : 'Gregorian'}</button>
+        ))}
+      </div>
       <div className="cal">
         <div className="cal-h">
           <button type="button" aria-label="‹" onClick={() => shift(-1)}>
             <Icon name="back" className="flip" small />
           </button>
-          <span>{monthTitle(lang, view.y, view.m)}</span>
+          <span>{monthTitle(calendar, view.y, view.m)}</span>
           <button type="button" aria-label="›" onClick={() => shift(1)}>
             <Icon name="forward" className="flip" small />
           </button>
         </div>
         <div className="cal-grid" role="grid">
-          {weekHeader(lang).map((w, i) => (
+          {weekHeader(calendar).map((w, i) => (
             <span key={w} className={`wd${solar && i === 6 ? ' fri' : ''}`}>
               {w}
             </span>
@@ -68,7 +79,7 @@ export function DatePicker({ value, onChange }: Props) {
                 aria-pressed={iso === value}
                 onClick={() => onChange(iso)}
               >
-                {digits(lang, solar ? toSolar(iso).d : parseISO(iso).d)}
+                {digits(calendar, solar ? toSolar(iso).d : parseISO(iso).d)}
               </button>
             ) : (
               <span key={`e${i}`} />

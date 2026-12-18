@@ -96,3 +96,14 @@ export function onResume(handler: (awayMs: number) => void): void {
   }
   document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? back() : left()));
 }
+
+// Only launcher destinations are accepted. Notification actions have their own channel.
+export function onShortcut(open: (link: 'add' | 'search') => void) {
+  if (!isNative) return;
+  function handle(url?: string) {
+    if (url === 'mytodo://add') open('add');
+    if (url === 'mytodo://search') open('search');
+  }
+  App.getLaunchUrl().then(result => handle(result?.url));
+  App.addListener('appUrlOpen', event => handle(event.url));
+}

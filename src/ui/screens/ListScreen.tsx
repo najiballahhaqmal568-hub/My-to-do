@@ -114,6 +114,7 @@ function ManualRow({ task, onDrop, onMove, showCategory, showDate, todayButton }
       value={task.id}
       as="div"
       dragListener={false}
+      transition={{ layout: { duration: 0 } }}
       dragControls={controls}
       onDragEnd={onDrop}
       whileDrag={{ scale: 1.02, zIndex: 5, boxShadow: '0 12px 30px rgba(0,0,0,0.18)' }}

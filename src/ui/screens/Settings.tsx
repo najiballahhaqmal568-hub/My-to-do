@@ -1,3 +1,6 @@
+import { AppLock } from '../components/AppLock';
+import { chooseTheme, themePreference } from '../../platform/theme';
+import { seal, unseal } from '../../platform/encryptedBackup';
 import { useEffect, useRef, useState } from 'react';
 import { CoreError } from '../../core/core';
 import { digits, formatDay } from '../../i18n';
@@ -12,6 +15,19 @@ import { Icon } from '../icons';
 export function Settings() {
   const { core, lang, t, toast, ask } = useApp();
   const s = core.settings;
+  const fa = lang === 'fa';
+  const [theme, setTheme] = useState(themePreference);
+  const [password, setPassword] = useState('');
+  async function encryptedExport() {
+    try {
+      const file = await seal(core.exportBackup(), password);
+      setPassword('');
+      await shareFile(`my-to-do-encrypted-${stamp()}.json`, file);
+      toast(t.exportDone);
+    } catch {
+      toast(t.backupFailed);
+    }
+  }
   const [exact, setExact] = useState(true);
   const [checking, setChecking] = useState(false);
   const { latest, checked } = useUpdate();
@@ -54,11 +70,24 @@ export function Settings() {
   }
 
   async function importFile(file: File) {
-    const text = await file.text();
+    let text: string;
+    let recoveryPassword = '';
+    try {
+      text = await file.text();
+      if (JSON.parse(text)?.encrypted) {
+        text = await unseal(text, password);
+        recoveryPassword = password;
+        setPassword('');
+      }
+    } catch {
+      toast(fa ? 'رمز نادرست یا فایل خراب است.' : 'Incorrect passphrase or invalid file.');
+      return;
+    }
     const choice = await ask(t.importTitle, t.importBody, [{ value: 'ok', label: t.importConfirm, tone: 'danger' }]);
     if (choice !== 'ok') return;
-    const before = core.exportBackup();
     try {
+      const snapshot = core.exportBackup();
+      const before = recoveryPassword ? await seal(snapshot, recoveryPassword) : snapshot;
       await keepPrivateBackup(`before-import-${stamp()}.json`, before);
       if (!isNative) await shareFile(`my-to-do-before-import-${stamp()}.json`, before);
       core.importBackup(text);
@@ -79,6 +108,18 @@ export function Settings() {
       <header className="topbar">
         <h1>{t.settings}</h1>
       </header>
+      <div className="card">
+        <div className="card-row">
+          <div className="grow">{fa ? 'ظاهر' : 'Theme'}</div>
+          <div className="seg">
+            {['system', 'light', 'dark'].map((mode, i) =>
+              <button key={mode} aria-pressed={mode === theme} onClick={() => {
+                chooseTheme(mode);
+                setTheme(mode);
+              }}>{(fa ? ['خودکار','روشن','تاریک'] : ['System','Light','Dark'])[i]}</button>)}
+          </div>
+        </div>
+      </div>
 
       <div className="card">
         <div className="card-row">
@@ -128,6 +169,7 @@ export function Settings() {
         )}
       </div>
 
+      {isNative && <AppLock />}
       <div className="card" data-testid="auto-backup">
         <div className="card-row">
           <div className="grow">
@@ -156,10 +198,18 @@ export function Settings() {
 
       <div className="card">
         <div className="card-row">
-          <div className="grow">{t.backup}</div>
+          <div className="grow">{t.backup}
+            <small>{fa ? 'برای ورود یا خروج فایل رمزدار، رمز را اینجا بنویسید. خروجی عادی و پشتیبان خودکار رمز ندارند.' : 'Enter a passphrase here before importing or creating an encrypted file. Regular exports and automatic backups stay unencrypted.'}</small>
+            <input className="input" type="password" autoComplete="off" value={password}
+              placeholder={fa ? 'رمز (حداقل ۱۲ نویسه)' : 'Passphrase (12+ characters)'}
+              aria-label={fa ? 'رمز پشتیبان' : 'Backup passphrase'} onChange={e => setPassword(e.target.value)} />
+            <button className="text-btn" disabled={password.length < 12} onClick={encryptedExport}>
+              {fa ? 'خروجی رمزدار' : 'Encrypted export'}
+            </button>
+          </div>
         </div>
         <div className="card-row">
-          <button className="text-btn" onClick={exportNow}>
+          <button className="text-btn" disabled={!!password} onClick={exportNow}>
             <Icon name="download" small /> {t.exportBackup}
           </button>
           <button className="text-btn" onClick={() => fileRef.current?.click()}>

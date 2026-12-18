@@ -309,6 +309,10 @@ test('the done and later buttons on a reminder work', async ({ page }) => {
   await expect
     .poll(async () => (await plan()).filter((p) => p.link === `task:${call}`).map((p) => p.at))
     .toContain(new Date('2026-09-28T09:15:00+04:30').toISOString());
+
+  await page.evaluate((id) => (window as unknown as { __notificationAction: (l: string, a: string) => void }).__notificationAction(`task:${id}`, 'hour'), call);
+  await expect.poll(async () => (await plan()).find(p => p.link === `task:${call}`)?.at)
+    .toBe(new Date('2026-09-28T10:00:00+04:30').toISOString());
 });
 
 test('the home screen widget snapshot follows the tasks', async ({ page }) => {
@@ -511,4 +515,75 @@ test('the Today list can be arranged by hand across categories, and the app open
   await expect(page.getByTestId('dashboard')).toHaveCount(0);
   await away(600);
   await expect(page.getByTestId('dashboard')).toBeVisible();
+});
+
+test('planner starts a daily habit and switches calendars without changing the due date', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: /عادت روزانه/ }).click();
+  await expect(page.getByRole('button', { name: 'روزانه', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const date = page.getByTestId('date-field');
+  const before = await date.innerText();
+  await date.click();
+  await page.getByRole('button', { name: 'Gregorian' }).click();
+  await expect(page.locator('.cal-h')).toContainText('September');
+  await expect(date).toHaveText(before);
+  await page.locator('#task-title').fill('ورزش صبح');
+  await page.getByRole('button', {name: 'ذخیره', exact: true}).click();
+  await page.locator('.week button').nth(1).click();
+  await expect(page.locator('.plan')).toContainText('ورزش صبح');
+});
+
+test('focus survives reload and can pause and reset', async ({ page }) => {
+  await open(page);
+  const focus = page.locator('.focus');
+  await focus.getByRole('button', {name: /تمرکز/}).click();
+  await focus.getByText('شروع').click();
+  await page.clock.setFixedTime(new Date(NOW.getTime() + 60000));
+  await page.reload();
+  await expect(focus.getByRole('timer')).toHaveText('۲۴:۰۰');
+  await focus.getByText('مکث').click();
+  await focus.getByText('از نو').click();
+  await expect(focus.getByRole('timer')).toHaveText('۲۵:۰۰');
+});
+
+test('encrypted export is restored with a passphrase and dark mode persists', async ({page}) => {
+  await open(page);
+  await page.getByRole('navigation').getByRole('button', { name: 'تنظیمات' }).click();
+  await page.getByRole('button', {name:'تاریک'}).click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('navigation').getByRole('button', { name: 'تنظیمات' }).click();
+  const input = page.getByLabel('رمز پشتیبان');
+  await input.fill('private test passphrase');
+  const download = page.waitForEvent('download');
+  await page.getByText('خروجی رمزدار').click();
+  const file = await (await download).path();
+  await expect(input).toHaveValue('');
+  await input.fill('private test passphrase');
+  await page.getByTestId('import-input').setInputFiles(file);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'جایگزین کن' }).click();
+  await expect(page.getByText('پشتیبان وارد شد.')).toBeVisible();
+});
+
+test('weekly chart explores a day and retains the daily goal', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('open-stats').click();
+  await page.getByRole('combobox').selectOption('5');
+  const first = page.getByTestId('stat-all').locator('.bar-col').first();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('stat-all').locator('p')).toContainText('شنبه');
+  await page.reload();
+  await page.getByTestId('open-stats').click();
+  await expect(page.getByRole('combobox')).toHaveValue('5');
+});
+
+test('launcher routes open the editor and search', async ({ page }) => {
+  await page.goto('/#add');
+  await expect(page.locator('#task-title')).toBeVisible();
+  await page.goto('/');
+  await page.reload();
+  await page.goto('/#search');
+  await page.reload();
+  await expect(page.getByRole('searchbox')).toBeVisible();
 });

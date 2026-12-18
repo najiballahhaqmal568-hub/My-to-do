@@ -19,6 +19,20 @@ Newer releases install over the old one and keep your tasks. The app itself tell
 - **Upcoming** (next 7 days), **search** with filters, **undo** after delete or complete, **backup** export and import.
 - Bold card design with spring animations, swipe to complete, haptics and a celebration when the day is done. Dark mode follows the phone.
 
+## Planning your day
+
+Tap a day in the dashboard strip to see its open tasks and both Afghan Solar Hijri and Gregorian dates. Tap the plus next to the selected date to plan a task. **Lightest day** opens the editor on the earliest day with the fewest open occurrences in the next seven days. **Daily habit** creates a daily repeating task. The calendar buttons in the editor switch grids without changing the due date. Monthly and yearly repeats still use the Solar Hijri calendar.
+
+Tap **Focus** to start a 25-minute session or a five-minute break. The timer uses a saved deadline and resumes on return. It does not schedule an alarm. In Statistics, choose a daily completion goal and tap a bar to explore the same date across categories. The goal, theme, and timer are local to this device.
+
+On Android, long-press the launcher icon to add a task or search. Reminder actions include completion and snoozes of 15 minutes or one hour.
+
+## Privacy and transfer
+
+- For an encrypted copy, enter a passphrase of at least 12 characters in Settings and choose **Encrypted export**. Keep the passphrase safe. It cannot be recovered. To restore, enter it before selecting the file with **Import**. Restoring replaces the current data after confirmation. The pre-import recovery copy uses the same passphrase for encrypted imports.
+- Encrypted exports use AES-256-GCM with a fresh 96-bit nonce and a key derived by PBKDF2-HMAC-SHA256 with 600,000 iterations and a random 128-bit salt. Regular exports, automatic backups, and the local database are not encrypted by this feature.
+- On Android 11 or later with a secure screen lock, enable **App lock** to require strong biometrics or the device credential when reopening the app. Keep a device credential configured. The lock covers the app screen. Widgets, notification actions, and exported files remain accessible separately.
+
 ## Development
 
 ```bash

@@ -5,6 +5,7 @@ import type { PlannedNotification } from '../core/types';
 export interface ActionLabels {
   done: string;
   later: string;
+  hour: string;
 }
 
 export interface NotificationAdapter {
@@ -14,7 +15,7 @@ export interface NotificationAdapter {
   ensurePermission(askExact: boolean): Promise<boolean>;
   exactAllowed(): Promise<boolean>;
   openExactSettings(): Promise<void>;
-  /** Called when a notification, or one of its buttons, is pressed. `action` is `tap`, `done` or `later`. */
+  /** Called when a notification, or one of its buttons, is pressed. `action` is `tap`, `done` `later` or `hour`. */
   onOpen(cb: (link: string, action: string) => void): void;
 }
 
@@ -24,7 +25,7 @@ class NativeNotifications implements NotificationAdapter {
   private queue: Promise<void> = Promise.resolve();
   private channelReady: Promise<void> | null = null;
   private lastPlan: PlannedNotification[] = [];
-  private lastLabels: ActionLabels = { done: 'Done', later: 'Later' };
+  private lastLabels: ActionLabels = { done: 'Done', later: 'Later', hour: 'In 1 hour' };
 
   private channel() {
     this.channelReady ??= LocalNotifications.createChannel({
@@ -47,7 +48,7 @@ class NativeNotifications implements NotificationAdapter {
         if (perm.display !== 'granted') return;
         await this.channel();
         await LocalNotifications.registerActionTypes({
-          types: [{ id: 'task', actions: [{ id: 'done', title: labels.done }, { id: 'later', title: labels.later }] }],
+          types: [{ id: 'task', actions: [{ id: 'done', title: labels.done }, { id: 'later', title: labels.later }, { id: 'hour', title: labels.hour }] }],
         });
         const pending = await LocalNotifications.getPending();
         if (pending.notifications.length) {

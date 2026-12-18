@@ -1,3 +1,4 @@
+import { Focus, Planner } from '../components/Planner';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo } from 'react';
 import { formatDay, formatTime } from '../../i18n';
@@ -53,10 +54,12 @@ export function Dashboard() {
               </span>
             )}
           </div>
+          <Focus />
           <div className="visually-hidden">{t.progress(d.progress.done, d.progress.total)}</div>
         </div>
       </motion.section>
 
+      <Planner />
       <div className="cat-grid">
         {cats.map((c, i) => {
           const p = d.categories.find((x) => x.categoryId === c.id)!;
@@ -69,7 +72,7 @@ export function Dashboard() {
               initial={{ opacity: 0, y: 18, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               whileTap={{ scale: 0.95 }}
-              transition={{ ...SPRING, delay: 0.05 + i * 0.05 }}
+              transition={{ ...SPRING, delay: Math.min(i, 4) * 0.04 }}
               onClick={() => navigate({ name: 'list', categoryId: c.id })}
               data-testid={`cat-card-${c.name}`}
             >

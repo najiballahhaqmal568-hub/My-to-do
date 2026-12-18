@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { addDays } from '../core/dates';
 import type { TaskCore } from '../core/core';
 import { MESSAGES } from '../i18n';
-import { hapticSuccess, hapticTap, isNative, minimizeApp, onBackButton, onResume } from '../platform/device';
+import { hapticSuccess, hapticTap, isNative, minimizeApp, onShortcut, onBackButton, onResume } from '../platform/device';
 import { backupName, saveBackup } from '../platform/backup';
 import { notifications } from '../platform/notifications';
 import { updateWidget } from '../platform/widget';
@@ -98,7 +98,7 @@ export function App({ core }: { core: TaskCore }) {
 
   // Every change to the data re-plans the scheduled notifications.
   useEffect(() => {
-    const id = window.setTimeout(() => notifications.apply(core.notificationPlan(), { done: t.actionDone, later: t.actionLater }), 250);
+    const id = window.setTimeout(() => notifications.apply(core.notificationPlan(), { done: t.actionDone, later: t.actionLater, hour: t.actionHour }), 250);
     return () => window.clearTimeout(id);
   }, [core, version, resumes, t]);
 
@@ -163,17 +163,22 @@ export function App({ core }: { core: TaskCore }) {
 
   const handleLink = useCallback(
     (link: string, action = 'tap') => {
-      // The buttons on a reminder: mark the task done, or ring again in 15 minutes, then go back to what you were doing.
-      if (link.startsWith('task:') && (action === 'done' || action === 'later') && core.task(link.slice(5))) {
+      // The buttons on a reminder: mark the task done, or ring again in 15 or 60 minutes, then go back to what you were doing.
+      if (link.startsWith('task:') && (action === 'done' || action === 'later' || action === 'hour') && core.task(link.slice(5))) {
         if (action === 'done') {
           core.setDone(link.slice(5), true);
           hapticSuccess();
-        } else core.snoozeReminder(link.slice(5), 15);
+        } else core.snoozeReminder(link.slice(5), action === 'hour' ? 60 : 15);
         minimizeApp();
         return;
       }
       setEditor(null);
-      if (link === 'tomorrow') {
+      if (link === 'add') {
+        setStack([{ name: 'dashboard' }]);
+        setEditor({ defaults: { due: core.today() } });
+      } else if (link === 'search') {
+        setStack([{ name: 'dashboard' }, { name: 'search' }]);
+      } else if (link === 'tomorrow') {
         setStack([{ name: 'dashboard' }]);
         window.setTimeout(() => {
           const el = document.getElementById('tomorrow');
@@ -196,6 +201,7 @@ export function App({ core }: { core: TaskCore }) {
   const linkRef = useRef(handleLink);
   linkRef.current = handleLink;
   useEffect(() => {
+    onShortcut(link => linkRef.current(link));
     notifications.onOpen((l, action) => linkRef.current(l, action));
     // End-to-end tests press notification buttons through this in the browser.
     if (!isNative) (window as unknown as { __notificationAction: (link: string, action: string) => void }).__notificationAction = (l, a) => linkRef.current(l, a);

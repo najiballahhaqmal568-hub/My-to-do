@@ -416,3 +416,52 @@ textarea.input { resize: vertical; min-height: 70px; }
 .bar-col.today .n { color: var(--ink); }
 .bar-col.future .track { background: transparent; border: 1.5px dashed var(--line); }
 .stat-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; font-weight: 700; flex-wrap: wrap; }
+
+/* Mountain dashboard */
+.hero {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 174px;
+  border-radius: 24px; background: #123e46; box-shadow: 0 8px 22px var(--shadow);
+  padding: 18px; gap: 14px;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, #092f39db, #103b44a6 55%, transparent 78%), url('/ridge.svg') center/100% 100%;
+}
+[dir=rtl] .hero::before { transform: scaleX(-1); }
+.hero .ring { width: 78px; height: 78px; }
+.hero .val { stroke: #ffe3a6; }
+.hero .chip { white-space: normal; background: #05293288; }
+.focus { margin-top: 8px; }
+.focus button, .focus span { display: inline-block; font-size: 13px; padding: 8px 12px; border-radius: 20px; }
+.focus > button { color: #133934; background: #ffdfa0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.focus > div { background: #092f39d9; margin-top: 6px; border-radius: 16px; }
+.week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); margin: 16px 0 10px; gap: 2px; }
+.week button { font-size: 11px; display: grid; text-align: center; padding: 7px 0; border-radius: 17px; color: var(--muted); }
+.week b { font-size: 17px; color: var(--ink); }
+.week span { line-height: 8px; height: 8px; letter-spacing: 1px; color: var(--accent); }
+.week [aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.week [aria-pressed=true] * { color: inherit; }
+.plan { display: grid; gap: 4px; padding: 14px 18px; background: var(--surface); border-radius: 18px; }
+.plan button { padding-block: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.plan small { color: var(--muted); }
+.suggest { display: flex; gap: 8px; margin-block: 12px 16px; }
+.suggest button, .plan button:last-child { color: var(--accent); font-weight: 700; font-size: 13px; }
+.suggest button { padding: 10px 6px; flex: 1; border-radius: 14px; text-align: center; background: color-mix(in srgb,var(--accent) 9%,var(--surface)); }
+.cat-card { background: color-mix(in srgb,var(--cat) 12%,var(--surface)); color: var(--ink); border-radius: 20px; box-shadow: none; }
+.cat-card .e { background: var(--surface); border-radius: 50%; }
+.cat-card .bar { background: color-mix(in srgb,var(--cat) 18%,transparent); height: 4px; }
+.cat-card .bar i { background: var(--cat); }
+.cat-card .nm { max-width: 100%; }
+.nav .fab { box-shadow: 0 5px 14px var(--shadow); }
+@media (max-width: 370px) { .week button {font-size: 10px;} .hero {padding: 12px;} }
+@media (min-width: 820px) {
+  .screen[data-testid=dashboard] { max-width: 780px; }
+  .hero { min-height: 206px; padding-inline: 40px; gap: 24px; }
+  .hero .ring { width: 118px; height: 118px; }
+  .hero h2 { font-size: 25px; }
+  .cat-card { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; }
+  .cat-card .e { grid-row: span 2; align-self: center; }
+  .cat-card .bar { grid-column: 1/-1; }
+}
+.bar-col[aria-pressed=true] .track { outline: 2px solid var(--cat); outline-offset: 2px; }
+.text-btn:disabled { opacity: .5; cursor: default; }

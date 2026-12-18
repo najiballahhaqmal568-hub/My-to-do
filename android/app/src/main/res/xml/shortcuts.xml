@@ -1,0 +1,10 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:shortcutShortLabel="@string/shortcut_add">
+        <intent android:action="android.intent.action.VIEW" android:data="mytodo://add"
+            android:targetPackage="app.mytodo.personal" android:targetClass="app.mytodo.personal.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="search" android:shortcutShortLabel="@string/shortcut_search">
+        <intent android:action="android.intent.action.VIEW" android:data="mytodo://search"
+            android:targetPackage="app.mytodo.personal" android:targetClass="app.mytodo.personal.MainActivity" />
+    </shortcut>
+</shortcuts>
